@@ -103,6 +103,11 @@ glibc=$(dirname "$(readlink -f "${interp:-/nonexistent}")")
 for f in "${elves[@]}"; do
     bundle_deps "$(origin_of "$f")"
 done
+# glibc's NSS module for the tablet's users and groups (nsswitch.conf:
+# compat), which glibc loads by name, from its own folder
+if [ -e "$dest/lib/libc.so.6" ] && [ -e "$glibc/libnss_compat.so.2" ]; then
+    libs+=("$glibc/libnss_compat.so.2")
+fi
 for l in "${libs[@]}"; do
     cp -L "$l" "$dest/lib/"
     chmod u+w "$dest/lib/$(basename "$l")"
