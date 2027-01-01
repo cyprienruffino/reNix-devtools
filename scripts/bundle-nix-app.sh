@@ -58,7 +58,16 @@ bundle_deps() {
     for name in $(patchelf --print-needed "$file" 2>/dev/null); do
         [ -n "${seen[$name]:-}" ] && continue
         seen[$name]=1
-        if lib=$(resolve "$file" "$name"); then
+        if [ "${name#/}" != "$name" ]; then
+            # Needed by its path: copied by its name (the patching below
+            # makes the file need it by name)
+            lib=$(readlink -f "$name")
+            name=$(basename "$name")
+            seen[$name]=1
+            cp -L "$lib" "$dest/lib/$name"
+            chmod u+w "$dest/lib/$name"
+            bundle_deps "$lib"
+        elif lib=$(resolve "$file" "$name"); then
             cp -L "$lib" "$dest/lib/$name"
             chmod u+w "$dest/lib/$name"
             bundle_deps "$lib"
@@ -109,6 +118,9 @@ while IFS= read -r -d '' f; do
     is_elf "$f" || continue
     [ "$(basename "$f")" = "$(basename "${interp:-none}")" ] && continue
     rel=$(realpath --relative-to="$(dirname "$f")" "$dest/lib")
+    for n in $(patchelf --print-needed "$f"); do
+        [ "${n#/}" != "$n" ] && patchelf --replace-needed "$n" "$(basename "$n")" "$f"
+    done
     if patchelf --print-interpreter "$f" >/dev/null 2>&1; then
         patchelf --set-interpreter "$prefix/lib/$(basename "$interp")" "$f"
     fi
