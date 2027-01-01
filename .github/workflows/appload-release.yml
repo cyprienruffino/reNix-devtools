@@ -32,7 +32,7 @@ on:
         required: true
         type: string
       cmake-args:
-        description: More CMake arguments for the tablet build
+        description: More CMake arguments for the tablet build, expanded by the dev shell's bash (e.g. $(nix build ...))
         required: false
         type: string
         default: ""
@@ -60,7 +60,7 @@ jobs:
       - name: Build for the tablet
         run: |
           nix develop -c bash -ec '
-            cmake -B build-release -G Ninja -DCMAKE_TOOLCHAIN_FILE="$RM_TOOLCHAIN_FILE" $CMAKE_ARGS
+            eval "cmake -B build-release -G Ninja -DCMAKE_TOOLCHAIN_FILE=\"\$RM_TOOLCHAIN_FILE\" $CMAKE_ARGS"
             cmake --build build-release
             cmake --install build-release --prefix "dist-release/$NAME"'
       - name: Attach it to the release

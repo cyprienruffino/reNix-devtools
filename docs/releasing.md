@@ -13,3 +13,16 @@ curl -L https://github.com/OWNER/REPO/releases/latest/download/NAME-aarch64.tar.
 
 and taps Reload in AppLoad's menu.
 
+
+## Packages built with Nix
+
+Apps and extensions that reNix builds (xovi extensions, apps with Nix
+libraries) release with
+[renix-release.yml](../.github/workflows/renix-release.yml) instead: it
+builds the repo's reNix package on an arm64 runner, then runs a script of
+the repo's that packs the files to attach. Its header has an example.
+
+For an app linked against Nix's libraries, `bundle-nix-app SRC DEST PREFIX`
+(`nix run .#bundle-nix-app`) makes its folder self-contained: it copies the
+libraries its programs need, glibc included, into `DEST/lib`, and points
+the programs at them, for a folder installed at `PREFIX`.

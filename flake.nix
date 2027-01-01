@@ -61,6 +61,12 @@
           excludeShellChecks = [ "SC2029" ];
         };
         appload-run = pkgs.callPackage ./appload-run/package.nix { };
+        # Not a tablet tool: used by the release workflow (renix-release.yml)
+        bundle-nix-app = pkgs.writeShellApplication {
+          name = "bundle-nix-app";
+          runtimeInputs = [ pkgs.patchelf pkgs.coreutils pkgs.findutils pkgs.gnugrep pkgs.gnused ];
+          text = builtins.readFile ./scripts/bundle-nix-app.sh;
+        };
         rm-deploy = pkgs.writeShellApplication {
           name = "rm-deploy";
           runtimeInputs = [ pkgs.openssh pkgs.gnutar ];

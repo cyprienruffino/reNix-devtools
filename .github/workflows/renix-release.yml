@@ -1,0 +1,125 @@
+# Builds a repo's reNix package on an arm64 runner, as reNix's binary cache
+# has it, packs it for installing without Nix, and attaches the result to
+# a GitHub release, with SHA256SUMS. In the repo, .github/workflows/release.yml:
+#
+#   name: Release
+#   on:
+#     release:
+#       types: [published]
+#     workflow_dispatch:
+#       inputs:
+#         tag:
+#           description: The release to build again
+#           required: true
+#   jobs:
+#     release:
+#       uses: cyprienruffino/reNix-devtools/.github/workflows/renix-release.yml@main
+#       with:
+#         kind: xovi
+#         name: myextension
+#         url: github:me/myextension
+#         tag: ${{ inputs.tag }}
+#         pack: cp "$(out myextension)/myextension.so" assets/
+#       permissions:
+#         contents: write
+#
+# kind, name and url are as for reNix's package.yml. pack is a bash script,
+# run in the repo's checkout, that puts the release's files in assets/:
+# `out NAME [OUTPUT]` gives a package's output path, and bundle-nix-app
+# (this flake's) makes an app folder self-contained.
+name: reNix package release
+
+on:
+  workflow_call:
+    inputs:
+      kind:
+        description: "appload, xovi or flake (reNix's ci/package.nix)"
+        type: string
+        required: true
+      name:
+        description: "The app's or extension's name (appload, xovi)"
+        type: string
+        default: ""
+      url:
+        description: "The repo as a flake reference, without its revision"
+        type: string
+        required: true
+      pack:
+        description: "Bash script that puts the release's files in assets/"
+        type: string
+        required: true
+      tag:
+        description: The release's tag (by default, the published release's)
+        type: string
+        default: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.event.release.tag_name }}
+      - name: reNix's latest commit
+        id: renix
+        run: |
+          rev=$(git ls-remote https://github.com/cyprienruffino/reNix HEAD | cut -f1)
+          curl -sfL "https://raw.githubusercontent.com/cyprienruffino/reNix/$rev/nix.json" -o /tmp/nix.json
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+          echo "nix=https://releases.nixos.org/nix/nix-$(jq -r .version /tmp/nix.json)/install" >> "$GITHUB_OUTPUT"
+          echo "substituter=$(jq -r '."cache-url"' /tmp/nix.json)" >> "$GITHUB_OUTPUT"
+          echo "key=$(jq -r '."cache-key"' /tmp/nix.json)" >> "$GITHUB_OUTPUT"
+      - uses: cachix/install-nix-action@v31
+        with:
+          install_url: ${{ steps.renix.outputs.nix }}
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            extra-substituters = ${{ steps.renix.outputs.substituter }}
+            extra-trusted-public-keys = ${{ steps.renix.outputs.key }}
+      - name: Build
+        env:
+          RENIX: github:cyprienruffino/reNix/${{ steps.renix.outputs.rev }}
+          KIND: ${{ inputs.kind }}
+          NAME: ${{ inputs.name }}
+          URL: ${{ inputs.url }}
+        run: |
+          rev=$(git rev-parse HEAD)
+          case "$URL" in
+            github:*) source="$URL/$rev" ;;
+            *\?*) source="$URL&rev=$rev" ;;
+            *) source="$URL?rev=$rev" ;;
+          esac
+          echo "Building $source with $RENIX"
+          nix eval --json --impure --expr "
+            let reNix = builtins.getFlake \"$RENIX\"; in
+            import (reNix.outPath + \"/ci/package.nix\") {
+              inherit reNix; kind = \"$KIND\"; name = \"$NAME\"; source = \"$source\";
+            }" > /tmp/drvs.json
+          jq . /tmp/drvs.json
+          jq -r '.[] + "^*"' /tmp/drvs.json | xargs nix build -L --no-link
+      - name: Pack
+        env:
+          PACK: ${{ inputs.pack }}
+        run: |
+          out() {
+            local drv
+            drv=$(jq -r --arg n "$1" '.[$n]' /tmp/drvs.json)
+            nix build --no-link --print-out-paths "$drv^${2:-out}"
+          }
+          export -f out
+          tools=$(nix build --no-link --print-out-paths github:cyprienruffino/reNix-devtools#bundle-nix-app)
+          export PATH="$tools/bin:$PATH"
+          mkdir -p assets
+          bash -euo pipefail -c "$PACK"
+          ls -la assets
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd assets
+          sha256sum * > SHA256SUMS
+          gh release upload "$TAG" * --clobber
