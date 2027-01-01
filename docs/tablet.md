@@ -27,6 +27,18 @@
   close a fullscreen app, swipe down from the top center and tap the X
   before the title bar hides again.
 
+- **`rm-qtfb-trace [PATTERN] [SECONDS]`** shows, as it happens, what an
+  AppLoad app sends xochitl to draw: each area it asks to refresh, with its
+  share of the screen, and each refresh-mode change. It's for finding what
+  makes an app refresh too much or flash. PATTERN picks the app by its command
+  line (by default, the most recently started one); it stops after SECONDS,
+  or on Ctrl-C. It copies a static strace to the tablet, in
+  `~/.local/bin/rm-strace`. With `rm-input`, it shows what one action costs:
+
+  ```sh
+  rm-qtfb-trace myapp 5 & sleep 2; rm-input tap 500 800; wait
+  ```
+
 ## A development loop
 
 1. Build in the dev shell, for the PC and for the tablet.

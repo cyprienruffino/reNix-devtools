@@ -56,6 +56,7 @@ rm-logs myapp                 # follow its logs
 | `rm-logs [PATTERN]` | follows xochitl's log, where apps log |
 | `rm-screenshot [FILE.png]` | takes a screenshot (needs the rm-shot extension) |
 | `rm-input tap X Y`, `pen`, `key`, `type`... | simulates input |
+| `rm-qtfb-trace [PATTERN] [SECONDS]` | shows the areas an app refreshes, as it happens |
 
 ## More
 

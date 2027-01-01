@@ -17,6 +17,7 @@
         "rm-logs"
         "rm-screenshot"
         "rm-input"
+        "rm-qtfb-trace"
       ];
       # Linux and macOS
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
@@ -59,6 +60,16 @@
           runtimeInputs = [ pkgs.openssh pkgs.coreutils ];
           text = builtins.replaceStrings [ "@rmInputDevice@" ] [ "${rm-input-device}" ] (builtins.readFile ./scripts/rm-input.sh);
           excludeShellChecks = [ "SC2029" ];
+        };
+        # For rm-qtfb-trace: a static strace for the tablet
+        rm-strace = pkgs.pkgsCross.aarch64-multiplatform.pkgsStatic.strace;
+        rm-qtfb-trace = pkgs.writeShellApplication {
+          name = "rm-qtfb-trace";
+          runtimeInputs = [ pkgs.openssh pkgs.coreutils pkgs.python3 ];
+          text = builtins.replaceStrings [ "@strace@" "@decoder@" ] [ "${rm-strace}" "${./scripts/rm-qtfb-trace.py}" ]
+            (builtins.readFile ./scripts/rm-qtfb-trace.sh);
+          # The remote script is quoted for the tablet's shell on purpose
+          excludeShellChecks = [ "SC2016" "SC2029" ];
         };
         appload-run = pkgs.callPackage ./appload-run/package.nix { };
         # Not a tablet tool: used by the release workflow (renix-release.yml)
