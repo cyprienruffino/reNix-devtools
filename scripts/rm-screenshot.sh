@@ -3,6 +3,11 @@
 # Needs the rm-shot xovi extension (with framebuffer-spy and xovi-message-broker).
 # RM_HOST picks the ssh host (default: remarkable).
 
+set -euo pipefail
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+    echo "Usage: rm-screenshot [output.png]"
+    exit 0
+fi
 host="${RM_HOST:-remarkable}"
 output="${1:-rm-screenshot.png}"
 remote=/home/root/.cache/rm-screenshot.png

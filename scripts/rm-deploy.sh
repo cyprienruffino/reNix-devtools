@@ -8,6 +8,12 @@
 # then). Restarting xochitl while an AppLoad app is open can crash it, so
 # --restart is only for xovi extensions.
 
+set -euo pipefail
+usage="Usage: rm-deploy [--restart] <app directory>"
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+    echo "$usage"
+    exit 0
+fi
 host="${RM_HOST:-remarkable}"
 restart=0
 if [ "${1:-}" = "--restart" ]; then
@@ -15,11 +21,18 @@ if [ "${1:-}" = "--restart" ]; then
     shift
 fi
 if [ $# -ne 1 ] || [ ! -d "$1" ]; then
-    echo "Usage: rm-deploy [--restart] <app directory>" >&2
+    echo "$usage" >&2
     exit 1
 fi
 
 app="$(basename "$(realpath "$1")")"
+# The name goes into the tablet's shell commands
+case "$app" in
+*[!A-Za-z0-9._+-]*|.*)
+    echo "rm-deploy: $app: use a directory name of letters, digits, . _ + -" >&2
+    exit 1
+    ;;
+esac
 root="/home/root/xovi/exthome/appload"
 
 # Unpack next to the old copy and swap them, since a running backend's

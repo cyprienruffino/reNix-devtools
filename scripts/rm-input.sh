@@ -6,6 +6,17 @@
 # Copies the device-side tool to the tablet when it changed.
 # RM_HOST picks the ssh host (default: remarkable).
 
+set -euo pipefail
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ] || [ $# -eq 0 ]; then
+    sed -n 's/^#   //p' <<'USAGE'
+#   rm-input tap X Y
+#   rm-input swipe X1 Y1 X2 Y2 [milliseconds]
+#   rm-input pen X1,Y1 X2,Y2 ... [/ X1,Y1 ...]
+#   rm-input eraser X1,Y1 ...
+USAGE
+    [ $# -eq 0 ] && exit 1
+    exit 0
+fi
 host="${RM_HOST:-remarkable}"
 remote=/home/root/.local/bin/rm-input
 binary="@rmInputDevice@/bin/rm-input"

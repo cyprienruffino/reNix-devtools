@@ -169,8 +169,15 @@ public:
 
         m_process.setWorkingDirectory(appDir);
         m_process.setProcessChannelMode(QProcess::ForwardedChannels);
-        connect(&m_process, &QProcess::finished, this, [](int code) {
-            qInfo("appload-run: backend exited with code %d", code);
+        // A backend's normal exit stays quiet: only failures are reported
+        connect(&m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+            if (m_killed) {
+                qWarning("appload-run: the backend didn't quit when asked to, killed it");
+            } else if (status == QProcess::CrashExit) {
+                qWarning("appload-run: the backend crashed");
+            } else if (code != 0) {
+                qWarning("appload-run: the backend failed, with exit code %d", code);
+            }
         });
         m_process.start(QDir(appDir).filePath("backend/entry"), { m_socketPath });
         if (!m_process.waitForStarted()) {
@@ -216,6 +223,7 @@ public:
         }
         send(MSG_TERMINATE, "close");
         if (!m_process.waitForFinished(2000)) {
+            m_killed = true;
             m_process.kill();
             m_process.waitForFinished();
         }
@@ -223,6 +231,7 @@ public:
     }
 
 private:
+    bool m_killed = false;
     void accept()
     {
         m_fd = acceptSocket(m_listenFd);

@@ -9,12 +9,26 @@
 #   - removes the extension and restarts xochitl again if it did crash
 # RM_HOST picks the ssh host (default: remarkable).
 
+set -euo pipefail
+shopt -s extglob
+usage="Usage: rm-deploy-extension <extension.so>"
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+    echo "$usage"
+    exit 0
+fi
 host="${RM_HOST:-remarkable}"
 if [ $# -ne 1 ] || [ ! -f "$1" ]; then
-    echo "Usage: rm-deploy-extension <extension.so>" >&2
+    echo "$usage" >&2
     exit 1
 fi
 name="$(basename "$1")"
+# The name goes into the tablet's shell commands
+case "$name" in
+*[!A-Za-z0-9._+-]*|.*|!(*.so))
+    echo "rm-deploy-extension: $name: use a .so file named with letters, digits, . _ + -" >&2
+    exit 1
+    ;;
+esac
 remote="/home/root/xovi/extensions.d/$name"
 
 ssh "$host" 'set -e
@@ -36,7 +50,7 @@ sleep 35
 status=$(ssh "$host" '
     pid=$(pidof xochitl) || { echo down; exit; }
     tr "\0" "\n" < /proc/$pid/environ | grep -q "^LD_PRELOAD=.*xovi" || { echo stock; exit; }
-    echo "up $(systemctl show xochitl -p NRestarts --value)"')
+    echo "up $(systemctl show xochitl -p NRestarts --value)"') || status=""
 # A manual restart resets xochitl's restart counter, so any crash since shows up
 case "$status" in
 "up 0")

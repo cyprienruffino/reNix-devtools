@@ -20,7 +20,11 @@ Apps and extensions that reNix builds (xovi extensions, apps with Nix
 libraries) release with
 [renix-release.yml](../.github/workflows/renix-release.yml) instead: it
 builds the repo's reNix package on an arm64 runner, then runs a script of
-the repo's that packs the files to attach. Its header has an example.
+the repo's that packs the files to attach. Its header has an example. It
+builds with reNix's and reNix-devtools' latest commits, which it writes in
+a `BUILDINFO` file attached to the release; its `renix-rev` and
+`devtools-rev` inputs build with given ones instead, to build a release
+again the same.
 
 For an app linked against Nix's libraries, `bundle-nix-app SRC DEST PREFIX`
 (`nix run .#bundle-nix-app`) makes its folder self-contained: it copies the
