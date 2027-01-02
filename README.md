@@ -8,7 +8,7 @@ for the reMarkable Paper Pro and Paper Pro Move, on Linux or macOS.
 - **A dev shell** with a cross compiler for the tablet and Qt's tools.
 - **A template** for a new app, with a QML frontend and a C++ backend.
 - **`appload-run`** runs an app on the PC, backend included, with or
-  without a display.
+  without a display. `qtfb-run` does it for native apps.
 - **Commands for the tablet**: install apps and extensions, follow its
   logs, take screenshots, simulate touches, pen strokes and keys.
 - **A release workflow** that builds an app into an archive anyone can
@@ -51,12 +51,15 @@ rm-logs myapp                 # follow its logs
 | Command | |
 | --- | --- |
 | `appload-run DIR` | runs an app on the PC ([docs/appload-run.md](docs/appload-run.md)) |
+| `qtfb-run APP` | runs a native app on the PC, and shows what it refreshes ([docs/appload-run.md](docs/appload-run.md#native-apps)) |
 | `rm-deploy DIR` | installs an app on the tablet |
 | `rm-deploy-extension FILE.so` | installs a xovi extension, and restarts xochitl |
 | `rm-logs [PATTERN]` | follows xochitl's log, where apps log |
 | `rm-screenshot [FILE.png]` | takes a screenshot (needs the rm-shot extension) |
 | `rm-input tap X Y`, `pen`, `key`, `type`... | simulates input |
 | `rm-qtfb-trace [PATTERN] [SECONDS]` | shows the areas an app refreshes, as it happens |
+| `qtfb-summary [FILE]` | adds up what `rm-qtfb-trace` or `qtfb-run` printed |
+| `rm-flash-test` | installs an app that shows which refreshes flash |
 
 ## More
 

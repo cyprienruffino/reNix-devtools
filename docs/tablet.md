@@ -39,6 +39,14 @@
   rm-qtfb-trace myapp 5 & sleep 2; rm-input tap 500 800; wait
   ```
 
+  `rm-qtfb-trace myapp 20 | qtfb-summary` adds it up: how many refreshes in
+  each mode, and when the large ones were.
+- **`rm-flash-test`** installs "Flash test" in AppLoad, an app that refreshes
+  the screen in different ways, one every 5 seconds, for someone to watch
+  which flash (`--remove` removes it). On a Paper Pro with OS 3.29, small
+  refreshes and changes of mode don't: what flashes is a large area
+  refreshed in UI mode.
+
 ## A development loop
 
 1. Build in the dev shell, for the PC and for the tablet.
@@ -52,6 +60,8 @@
 
 Pitfalls:
 
+- After removing an app's folder, tap Reload in AppLoad's menu: opening an
+  entry whose program is gone can crash xochitl.
 - An app that lists or reads xochitl's `qrc:` resources crashes xochitl.
 - The window's `applicationID` in `main.qml` must match `manifest.json`'s
   id. `appload-run` doesn't check it.

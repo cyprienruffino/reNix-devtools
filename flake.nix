@@ -18,6 +18,9 @@
         "rm-screenshot"
         "rm-input"
         "rm-qtfb-trace"
+        "rm-flash-test"
+        "qtfb-run"
+        "qtfb-summary"
       ];
       # Linux and macOS
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
@@ -70,6 +73,37 @@
             (builtins.readFile ./scripts/rm-qtfb-trace.sh);
           # The remote script is quoted for the tablet's shell on purpose
           excludeShellChecks = [ "SC2016" "SC2029" ];
+        };
+        # rm-flash-test's app, built as rm-input's device side is
+        flash-test-app = pkgs.stdenvNoCC.mkDerivation {
+          pname = "flash-test-app";
+          version = "0.1.0";
+          src = ./flash-test;
+          nativeBuildInputs = [ pkgs.zig ];
+          buildPhase = ''
+            export ZIG_GLOBAL_CACHE_DIR=$TMPDIR/zig-cache ZIG_LOCAL_CACHE_DIR=$TMPDIR/zig-cache
+            zig cc -target aarch64-linux-musl -static -O2 -s -Wall -o flash-test flash-test.c
+          '';
+          installPhase = ''
+            install -Dm755 flash-test -t $out/flash-test
+            install -Dm644 external.manifest.json -t $out/flash-test
+          '';
+          dontStrip = true;
+        };
+        rm-flash-test = pkgs.writeShellApplication {
+          name = "rm-flash-test";
+          runtimeInputs = [ pkgs.openssh pkgs.coreutils rm-deploy ];
+          text = builtins.replaceStrings [ "@app@" ] [ "${flash-test-app}" ] (builtins.readFile ./scripts/rm-flash-test.sh);
+        };
+        qtfb-run = pkgs.writeShellApplication {
+          name = "qtfb-run";
+          runtimeInputs = [ pkgs.python3 ];
+          text = ''exec python3 ${./scripts/qtfb-run.py} "$@"'';
+        };
+        qtfb-summary = pkgs.writeShellApplication {
+          name = "qtfb-summary";
+          runtimeInputs = [ pkgs.python3 ];
+          text = ''exec python3 ${./scripts/qtfb-summary.py} "$@"'';
         };
         appload-run = pkgs.callPackage ./appload-run/package.nix { };
         # Not a tablet tool: used by the release workflow (renix-release.yml)

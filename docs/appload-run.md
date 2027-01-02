@@ -27,3 +27,30 @@ QT_QPA_PLATFORM=offscreen appload-run --tap 477,890 --screenshot shot.png dist-p
 stays open and takes commands one at a time: `appload-run --send SOCKET tap
 477,890`, `stroke ...`, `screenshot shot.png`, `quit`.
 
+## Native apps
+
+`appload-run` runs QML apps. For an app that draws in AppLoad's framebuffer
+itself (`"qtfb": true` in its `external.manifest.json`), on Linux:
+
+```sh
+qtfb-run --screenshot shot.png ./myapp
+```
+
+gives it a framebuffer of the size it asks for, without a display, and
+prints each area it refreshes and each refresh-mode change. Its standard
+input takes commands that play the user (`touch`, `pen`, `drag`, `key`,
+`type`, `rotate`, `wait`, `screenshot`, `quit`...: see `qtfb-run --help`), so
+a whole test can be piped in, and `qtfb-summary` adds up what was refreshed
+after each `mark`:
+
+```sh
+qtfb-run ./myapp << 'END' | qtfb-summary
+wait 2
+mark typing
+type 0.5 hello
+mark stopped
+wait 3
+quit
+END
+```
+
